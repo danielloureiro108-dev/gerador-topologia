@@ -4,7 +4,7 @@ Ferramenta de página única (um só `index.html`, sem dependências) para monta
 
 ## Como usar
 
-Abra o `index.html` direto no navegador. Preencha a tabela (equipamento origem, porta, tipo de cabo, equipamento destino, porta, nome do link, VLAN) e o diagrama é desenhado na hora.
+Acesse https://danielloureiro108-dev.github.io/gerador-topologia/ ou abra o `index.html` direto no navegador. Preencha a tabela (equipamento origem, porta, tipo de cabo, equipamento destino, porta, nome do link, VLAN) e o diagrama é desenhado na hora.
 
 ## Recursos
 
@@ -36,3 +36,7 @@ No gerador, escolha "Compatível com OpenAI", URL base `http://localhost:8787/v1
 
 - Os downloads (PNG, SVG, PDF, JSON) e as chamadas de IA só funcionam com o arquivo aberto no navegador.
 - Quando o diagrama mostra um exemplo, ele não é guardado no navegador; ao editar seus dados, o projeto é salvo localmente.
+
+## Licença
+
+[MIT](LICENSE)
