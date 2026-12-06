@@ -15,7 +15,8 @@ Acesse https://danielloureiro108-dev.github.io/gerador-topologia/ ou abra o `ind
 - Cor dos links por função ou por tipo de cabo. Links com `TRUNK` no nome ficam vermelhos tracejados e com `VSAT`, verdes tracejados.
 - Tabelas de portas e legenda no diagrama.
 - Folha de engenharia A4/A3/A2 com moldura, carimbo, revisões e legenda.
-- Exporta PNG, SVG, PDF (planta) e JSON; os arquivos usam o título do diagrama como nome.
+- Exporta dados em JSON para outras ferramentas: nodes/links, nodes/edges, vis-network, Cytoscape.js, GoJS (GraphLinksModel) e GNS3 (.gns3).
+- Exporta PNG, SVG, PDF (planta) e JSON do projeto; os arquivos usam o título do diagrama como nome.
 - IA opcional para gerar conexões a partir de texto ou imagem (Anthropic, OpenAI, Gemini ou servidor compatível com OpenAI, como OpenRouter, Ollama e LM Studio).
 
 ## IA e privacidade

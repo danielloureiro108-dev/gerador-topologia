@@ -206,6 +206,14 @@ select,.field input,.field textarea,#txt,#ai-prompt{font:13px var(--f-ui);color:
           <button class="btn" id="btn-copycsv" type="button">Copiar texto</button>
         </div>
         <p class="muted" id="txt-msg" aria-live="polite"></p>
+        <div class="field" style="margin-top:14px"><label for="fmt">Exportar dados para outras ferramentas</label>
+          <div class="row">
+            <select id="fmt" aria-label="Formato de exportação"></select>
+            <button class="btn primary" id="fmt-go" type="button">Exportar</button>
+            <button class="btn" id="fmt-copy" type="button">Copiar JSON</button>
+          </div>
+          <p class="muted" id="fmt-hint"></p>
+        </div>
       </div>
       <div class="pane" id="pane-ai" hidden>
         <div class="field"><label for="ai-prov">Provedor</label>
@@ -1387,6 +1395,103 @@ $('#chk-tables').addEventListener('change', e => { state.showTables = e.target.c
 $('#chk-rot').addEventListener('change', e => { state.rotText = e.target.checked; draw(); save(); });
 $('#linkstyle').addEventListener('change', e => { state.linkStyle = e.target.value; draw(); save(); });
 $('#colormode').addEventListener('change', e => { state.colorMode = e.target.value; draw(); save(); });
+
+/* Exportação de dados para outras ferramentas (JSON) */
+const r0 = v => Math.round(v);
+function uuid() {
+  try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+}
+const lnkLabel = l => l.name || l.cable || '';
+const DATA_FMT = {
+  'nodes-links': { label: 'nodes / links (genérico, D3)', ext: '-nodes-links.json', hint: 'Objeto {nodes, links}. Cada link usa source e target com o id (nome) do equipamento e traz sourcePort, targetPort, cable, name e vlan.',
+    build(g) {
+      return {
+        nodes: g.nodes.map(n => ({ id: n.name, label: n.name, type: n.type, tier: n.tier, zone: n.zone || '', description: n.desc || '', x: r0(n.x), y: r0(n.y) })),
+        links: g.links.map((l, i) => ({ id: 'l' + (i + 1), source: g.nm(l.a), target: g.nm(l.b), sourcePort: l.pa, targetPort: l.pb, cable: l.cable, name: l.name, vlan: l.vlan }))
+      };
+    } },
+  'nodes-edges': { label: 'nodes / edges (genérico)', ext: '-nodes-edges.json', hint: 'Objeto {nodes, edges}. Cada edge usa source e target com o id (nome) do equipamento e traz as portas, o cabo, o nome do link e a VLAN.',
+    build(g) {
+      return {
+        nodes: g.nodes.map(n => ({ id: n.name, label: n.name, type: n.type, tier: n.tier, zone: n.zone || '', description: n.desc || '', x: r0(n.x), y: r0(n.y) })),
+        edges: g.links.map((l, i) => ({ id: 'e' + (i + 1), source: g.nm(l.a), target: g.nm(l.b), sourcePort: l.pa, targetPort: l.pb, cable: l.cable, name: l.name, vlan: l.vlan }))
+      };
+    } },
+  'vis-network': { label: 'vis-network', ext: '-vis-network.json', hint: 'Arrays {nodes, edges} no formato do vis-network (DataSet): nodes com id, label, group (tipo), title, x e y; edges com from, to, label e title.',
+    build(g) {
+      return {
+        nodes: g.nodes.map(n => ({ id: n.name, label: n.name, group: n.type, title: [TYPES[n.type] || n.type, n.desc, n.zone].filter(Boolean).join(' · '), x: r0(n.x), y: r0(n.y) })),
+        edges: g.links.map((l, i) => ({ id: 'e' + (i + 1), from: g.nm(l.a), to: g.nm(l.b), label: lnkLabel(l), title: [l.pa + ' ↔ ' + l.pb, l.cable, l.vlan ? 'VLAN ' + l.vlan : ''].filter(s => s.trim() && s.trim() !== '↔').join(' · '), cable: l.cable, vlan: l.vlan, sourcePort: l.pa, targetPort: l.pb }))
+      };
+    } },
+  'cytoscape': { label: 'Cytoscape.js', ext: '-cytoscape.json', hint: 'Formato de elementos do Cytoscape.js: {elements:{nodes:[{data,position}], edges:[{data}]}}. Dá para usar direto em cytoscape({elements: ...}).',
+    build(g) {
+      return { elements: {
+        nodes: g.nodes.map(n => ({ data: { id: n.name, label: n.name, type: n.type, tier: n.tier, zone: n.zone || '', description: n.desc || '' }, position: { x: r0(n.x), y: r0(n.y) } })),
+        edges: g.links.map((l, i) => ({ data: { id: 'e' + (i + 1), source: g.nm(l.a), target: g.nm(l.b), label: lnkLabel(l), sourcePort: l.pa, targetPort: l.pb, cable: l.cable, name: l.name, vlan: l.vlan } }))
+      } };
+    } },
+  'gojs': { label: 'GoJS (GraphLinksModel)', ext: '-gojs.json', hint: 'JSON de GraphLinksModel: nodeDataArray (key, text, category = tipo, loc "x y", group = zona) e linkDataArray (from, to, fromPort, toPort, text). As zonas viram grupos (isGroup).',
+    build(g) {
+      const zones = [...new Set(g.nodes.map(n => n.zone).filter(Boolean))];
+      return {
+        class: 'GraphLinksModel', nodeKeyProperty: 'key', linkFromPortIdProperty: 'fromPort', linkToPortIdProperty: 'toPort',
+        nodeDataArray: zones.map(z => ({ key: 'zona:' + z, text: z, isGroup: true, category: 'zona' })).concat(g.nodes.map(n => {
+          const o = { key: n.name, text: n.name, category: n.type, desc: n.desc || '', loc: r0(n.x) + ' ' + r0(n.y) };
+          if (n.zone) o.group = 'zona:' + n.zone; return o;
+        })),
+        linkDataArray: g.links.map(l => ({ from: g.nm(l.a), to: g.nm(l.b), fromPort: l.pa, toPort: l.pb, text: lnkLabel(l), cable: l.cable, vlan: l.vlan }))
+      };
+    } },
+  'gns3': { label: 'GNS3 (.gns3)', ext: '.gns3', hint: 'Projeto GNS3 (topologia 2.2). Switches viram ethernet_switch, PCs viram vpcs, nuvem/internet e VPN viram cloud; roteadores, firewalls, servidores e demais viram nós qemu sem imagem de disco (associe o template depois). O arquivo passa na validação do carregador do GNS3 server, mas não foi aberto na interface gráfica.',
+    build(g) {
+      const GST = { switch: 'ethernet_switch', nuvem: 'cloud', vpn: 'cloud', pc: 'vpcs' };
+      const SYM = { ethernet_switch: ':/symbols/classic/ethernet_switch.svg', cloud: ':/symbols/classic/cloud.svg', vpcs: ':/symbols/classic/vpcs_guest.svg', qemu: ':/symbols/classic/router.svg' };
+      const STYLE = 'font-family: TypeWriter;font-size: 10.0;font-weight: bold;fill: #000000;fill-opacity: 1.0;';
+      const ends = new Map(); g.nodes.forEach(n => ends.set(n.key, []));
+      g.links.forEach((l, i) => { ends.get(l.a).push({ i, side: 0, port: l.pa }); ends.get(l.b).push({ i, side: 1, port: l.pb }); });
+      const used = new Set(), ids = new Map(), nodes = [];
+      const sc = 0.7;
+      g.nodes.forEach(n => {
+        const e = ends.get(n.key);
+        let t = GST[n.type] || 'qemu';
+        if (t === 'vpcs' && e.length > 1) t = 'qemu';
+        let nm = n.name.replace(/[^A-Za-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '') || 'no', base = nm, c = 2;
+        while (used.has(nm.toLowerCase())) nm = base + '-' + c++;
+        used.add(nm.toLowerCase());
+        const id = uuid(); ids.set(n.key, id);
+        const ports = [], map = [];
+        const cnt = t === 'ethernet_switch' ? Math.max(8, Math.ceil(e.length / 8) * 8) : Math.max(1, e.length);
+        for (let k = 0; k < cnt; k++) {
+          const pn = e[k] && e[k].port ? e[k].port : (t === 'ethernet_switch' ? 'Ethernet' + k : 'eth' + k);
+          if (t === 'ethernet_switch') { ports.push({ adapter_number: 0, port_number: k, name: pn, short_name: pn, link_type: 'ethernet', data_link_types: { Ethernet: 'DLT_EN10MB' } }); map.push({ name: pn, port_number: k, type: 'access', vlan: 1 }); }
+          else if (t === 'cloud') { ports.push({ adapter_number: 0, port_number: k, name: pn, short_name: pn, link_type: 'ethernet', data_link_types: { Ethernet: 'DLT_EN10MB' } }); map.push({ interface: pn, name: pn, port_number: k, type: 'ethernet' }); }
+          else if (t === 'vpcs') ports.push({ adapter_number: 0, port_number: 0, name: 'Ethernet0', short_name: 'e0', link_type: 'ethernet', data_link_types: { Ethernet: 'DLT_EN10MB' } });
+          else ports.push({ adapter_number: k, port_number: 0, name: pn, short_name: pn, link_type: 'ethernet', data_link_types: { Ethernet: 'DLT_EN10MB' } });
+        }
+        e.forEach((x, k) => { x.adapter = t === 'ethernet_switch' || t === 'cloud' || t === 'vpcs' ? 0 : k; x.pn = t === 'ethernet_switch' || t === 'cloud' ? k : 0; });
+        const props = t === 'ethernet_switch' ? { ports_mapping: map } : t === 'cloud' ? { ports_mapping: map } : t === 'vpcs' ? {} : { adapters: cnt, qemu_path: '' };
+        nodes.push({ compute_id: 'local', console: null, console_auto_start: false, console_type: t === 'ethernet_switch' || t === 'cloud' ? 'none' : 'telnet', custom_adapters: [], first_port_name: null, height: 45, label: { rotation: 0, style: STYLE, text: nm, x: 0, y: -25 }, locked: false, name: nm, node_id: id, node_type: t, port_name_format: 'Ethernet{0}', port_segment_size: 0, properties: props, symbol: SYM[t], template_id: null, width: 65, x: r0(n.x * sc), y: r0(n.y * sc), z: 1, ports });
+      });
+      const links = g.links.map((l, i) => ({
+        link_id: uuid(), filters: {}, suspend: false,
+        nodes: [[l.a, 0, l.pa], [l.b, 1, l.pb]].map(([k, side, pn]) => { const x = ends.get(k).find(o => o.i === i && o.side === side); return { node_id: ids.get(k), adapter_number: x.adapter, port_number: x.pn, label: { rotation: 0, style: STYLE, text: pn || '', x: 10, y: -10 } }; })
+      }));
+      return { auto_close: true, auto_open: false, auto_start: false, drawing_grid_size: 25, grid_size: 75, name: clean(state.title) || 'topologia', project_id: uuid(), revision: 9, scene_height: 1000, scene_width: 2000, show_grid: false, show_interface_labels: true, show_layers: false, snap_to_grid: false, supplier: null, topology: { computes: [], drawings: [], links, nodes }, type: 'topology', variables: null, version: '2.2.0' };
+    } }
+};
+function dataExport() {
+  if (!current || !current.nodes.size) { toast('Nada para exportar ainda.'); return null; }
+  const m = scene(), f = DATA_FMT[$('#fmt').value];
+  const g = { nodes: [...m.nodes.values()], links: m.links, nm: k => m.nodes.get(k).name };
+  return { text: JSON.stringify(f.build(g), null, 2), name: fileBase() + f.ext };
+}
+function fmtHint() { $('#fmt-hint').textContent = DATA_FMT[$('#fmt').value].hint; }
+$('#fmt').innerHTML = Object.keys(DATA_FMT).map(k => `<option value="${k}">${DATA_FMT[k].label}</option>`).join('');
+$('#fmt').addEventListener('change', fmtHint); fmtHint();
+$('#fmt-go').addEventListener('click', () => { const x = dataExport(); if (x) { download(new Blob([x.text], { type: 'application/json;charset=utf-8' }), x.name); toast('Arquivo gerado: ' + x.name); } });
+$('#fmt-copy').addEventListener('click', async () => { const x = dataExport(); if (x) toast((await copyText(x.text)) ? 'JSON copiado.' : 'Não foi possível copiar.'); });
 
 /* Exportação */
 function exportable() { if (!current || !current.nodes.size) { toast('Nada para exportar ainda.'); return null; } return fullSVG(scene()); }
