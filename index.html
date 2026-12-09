@@ -892,6 +892,7 @@ function layout(m) {
   L.forEach(setPos);
   const sweep = (from, to, step) => {
     for (let i = from; i !== to; i += step) {
+      if (!L[i]) continue;
       const scored = L[i].map((k, idx) => {
         const nb = [...adj.get(k)].filter(n => layer.get(n) === i - step);
         return { k, idx, bc: nb.length ? nb.reduce((s, n) => s + cpos.get(n), 0) / nb.length : cpos.get(k) };
