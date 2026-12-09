@@ -249,7 +249,7 @@ select,.field input,.field textarea,#txt,#ai-prompt{font:13px var(--f-ui);color:
       <div class="pane" id="pane-sheet" hidden>
         <p class="muted">Moldura, zonas, legenda e carimbo de planta de engenharia. O título do carimbo é o título do diagrama (campo no topo).</p>
         <div class="grid2">
-          <div class="field"><label for="sh-size">Formato</label><select id="sh-size"><option value="A4">A4 (297 × 210)</option><option value="A3">A3 (420 × 297)</option><option value="A2">A2 (594 × 420)</option></select></div>
+          <div class="field"><label for="sh-size">Formato</label><select id="sh-size"><option value="A4">A4 (297 × 210)</option><option value="A3">A3 (420 × 297)</option><option value="A2">A2 (594 × 420)</option><option value="A1">A1 (841 × 594)</option><option value="A0">A0 (1189 × 841)</option></select></div>
           <div class="field"><label for="sh-orient">Orientação</label><select id="sh-orient"><option value="auto">Automática</option><option value="land">Paisagem</option><option value="port">Retrato</option></select></div>
           <div class="field"><label for="sh-company">Empresa</label><input id="sh-company" autocomplete="off"></div>
           <div class="field"><label for="sh-project">Projeto</label><input id="sh-project" autocomplete="off"></div>
@@ -262,13 +262,22 @@ select,.field input,.field textarea,#txt,#ai-prompt{font:13px var(--f-ui);color:
           <div class="field"><label for="sh-scale">Escala</label><input id="sh-scale" autocomplete="off"></div>
           <div class="field"><label for="sh-folha">Folha</label><input id="sh-folha" autocomplete="off"></div>
         </div>
+        <div class="field"><label>Logo da empresa (aparece no carimbo)</label>
+          <div class="row">
+            <button class="btn" id="sh-logo-btn" type="button">Escolher logo…</button>
+            <button class="btn" id="sh-logo-clear" type="button" hidden>Remover</button>
+            <input type="file" id="sh-logo" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+            <img id="sh-logo-prev" alt="Prévia do logo" hidden style="max-height:44px;max-width:120px;border:1px solid var(--line);border-radius:6px;padding:3px;background:#fff">
+          </div>
+          <p class="muted">PNG, JPG, WebP ou SVG. O logo ocupa um quadro à esquerda do título, com fundo branco.</p>
+        </div>
         <label class="chk"><input type="checkbox" id="sh-showrevs"> Tabela de revisões</label>
         <div class="field"><label for="sh-revs">Revisões (Rev;Data;Descrição;Por;Apr. — uma por linha, mostra as 4 últimas)</label><textarea id="sh-revs" rows="4" spellcheck="false"></textarea></div>
         <div class="row">
           <button class="btn" id="btn-sheet2" type="button" aria-pressed="false">Pré-visualizar folha</button>
           <button class="btn primary" id="x-pdf2" type="button">Exportar PDF</button>
         </div>
-        <p class="muted">O PDF sai na medida exata da folha, com o diagrama como imagem de 300 dpi (o texto não é selecionável). A escala padrão é S/E (sem escala), porque o diagrama é esquemático.</p>
+        <p class="muted">O PDF sai na medida exata da folha, com o diagrama como imagem de 300 dpi (A4 a A2; em A1 cai para ~275 dpi e em A0 para ~195 dpi, por limite de memória do navegador). O texto não é selecionável. A escala padrão é S/E (sem escala), porque o diagrama é esquemático.</p>
       </div>
       </div>
     </section>
@@ -377,9 +386,9 @@ const SAMPLE2_META = {};
 const sampleMeta2 = () => JSON.parse(JSON.stringify(SAMPLE2_META));
 const CABLES = ['UTP Cat6', 'UTP Cat6A', 'Fibra OM3 (MM)', 'Fibra OM4 (MM)', 'Fibra OS2 (SM)', 'DAC 10G', 'DAC 25G', 'Console', 'Wi-Fi', 'Coaxial', 'Serial'];
 
-const TYPES = { nuvem: 'Nuvem / Internet', vpn: 'VPN', firewall: 'Firewall', roteador: 'Roteador', switch: 'Switch', servidor: 'Servidor', storage: 'Storage', ap: 'Access point', camera: 'Câmera / NVR', pc: 'Estação / PC', impressora: 'Impressora', acesso: 'Controle de acesso', outro: 'Outro' };
+const TYPES = { nuvem: 'Nuvem / Internet', vpn: 'VPN', firewall: 'Firewall', roteador: 'Roteador', switch: 'Switch', servidor: 'Servidor', storage: 'Storage', ap: 'Access point', camera: 'Câmera / NVR', pc: 'Estação / PC', impressora: 'Impressora', acesso: 'Controle de acesso', hub: 'Hub', voip: 'Telefone VoIP', pabx: 'PABX', modem: 'Modem', controladora: 'Controladora', plc: 'PLC / OT', outro: 'Outro' };
 const isCloud = n => n.type === 'nuvem' || n.type === 'vpn';
-const RANK = { nuvem: 0, vpn: 0, firewall: 1, roteador: 1, switch: 2, outro: 3, servidor: 4, storage: 4, ap: 4, camera: 5, pc: 5, impressora: 5, acesso: 5 };
+const RANK = { nuvem: 0, vpn: 0, modem: 1, firewall: 1, roteador: 1, switch: 2, hub: 2, outro: 3, controladora: 3, pabx: 4, voip: 5, plc: 5, servidor: 4, storage: 4, ap: 4, camera: 5, pc: 5, impressora: 5, acesso: 5 };
 const TOK = {
   vpn: 'vpn ipsec openvpn wireguard tunel tunnel l2tp',
   nuvem: 'internet wan nuvem cloud isp operadora mpls link',
@@ -392,9 +401,15 @@ const TOK = {
   pc: 'pc desktop notebook laptop wks estacao',
   switch: 'sw switch core dist distribuicao acesso access stack',
   impressora: 'impressora printer print mfp plotter multifuncional',
-  acesso: 'catraca catracas controladora controle ctrl leitor biometria rfid badge cartao fechadura facial'
+  acesso: 'catraca catracas controle ctrl leitor biometria rfid badge cartao fechadura facial',
+  hub: 'hub concentrador',
+  voip: 'voip ramal telefone phone ipphone sip fone',
+  pabx: 'pabx pbx asterisk 3cx telefonia ipbx',
+  modem: 'modem dsl onu ont cm',
+  controladora: 'controladora wlc controller mobility',
+  plc: 'plc clp scada hmi ihm rtu ot'
 };
-const ORDER = ['vpn', 'nuvem', 'firewall', 'roteador', 'storage', 'servidor', 'ap', 'camera', 'pc', 'impressora', 'acesso', 'switch'];
+const ORDER = ['vpn', 'pabx', 'voip', 'modem', 'plc', 'hub', 'controladora', 'nuvem', 'firewall', 'roteador', 'storage', 'servidor', 'ap', 'camera', 'pc', 'impressora', 'acesso', 'switch'];
 const TOKSET = {};
 ORDER.forEach(k => { TOKSET[k] = new Set(TOK[k].split(' ')); });
 function guessType(name) {
@@ -766,15 +781,47 @@ function geom(m, o) {
 /* Ícones ilustrados (tile 60x60, coordenadas -30..30). Sem marcas registradas: só a forma típica e a cor do tipo. */
 function iconSVG(type, pal) {
   const dk = pal.bg !== '#FFFFFF', ink = pal.ink, body = dk ? '#34444F' : '#DCE3E9', shade = dk ? '#2A3640' : '#C3CDD6', face = dk ? '#4A5C69' : '#FFFFFF', dark = '#1F2A33';
-  const sw = (w) => `stroke="${ink}" stroke-width="${w || 1.4}" stroke-linejoin="round" stroke-linecap="round"`;
+  const sw = (w, col) => `stroke="${col || ink}" stroke-width="${w || 1.4}" stroke-linejoin="round" stroke-linecap="round"`;
   const R = (x, y, w, h, rx, fill, w2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx || 0}" fill="${fill}" ${sw(w2)}/>`;
   const C = (x, y, r, fill, stroke) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"${stroke ? ' ' + sw(1) : ''}/>`;
-  const P = (d, fill, w2, extra) => `<path d="${d}" fill="${fill || 'none'}" ${sw(w2)} ${extra || ''}/>`;
+  const P = (d, fill, w2, extra, col) => `<path d="${d}" fill="${fill || 'none'}" ${sw(w2, col)} ${extra || ''}/>`;
   const G = '#35B27A', B = '#0076CE';
   switch (type) {
+    case 'hub': {
+      const AR = (x0, y0, x1, y1) => { const a = Math.atan2(y1 - y0, x1 - x0), h = 4.4; return P(`M${x0} ${y0}L${x1} ${y1}M${r1(x1 + Math.cos(a + 2.6) * h)} ${r1(y1 + Math.sin(a + 2.6) * h)}L${x1} ${y1}L${r1(x1 + Math.cos(a - 2.6) * h)} ${r1(y1 + Math.sin(a - 2.6) * h)}`, '', 1.9, '', '#5B7C99'); };
+      let s = AR(0, 1, 0, -22) + AR(-7, 2, -21, -14) + AR(7, 2, 21, -14) + R(-26, 3, 52, 21, 3.5, body);
+      for (let i = 0; i < 8; i++) { const x = -22 + i * 5.7; s += R(x, 7, 4.4, 6.5, 0.8, dark, 0.8) + C(x + 2.2, 19, 1, i % 3 === 0 ? G : '#F2B01E'); }
+      return s;
+    }
+    case 'voip':
+      return P('M-22 -12c0-6 5-9 22-9s22 3 22 9v4c0 2-2 3-4 3h-3c-2 0-3-1-3-3v-2c0-1-1-2-3-2h-18c-2 0-3 1-3 2v2c0 2-1 3-3 3h-3c-2 0-4-1-4-3z', '#1F8FA8', 1.4) +
+        R(-26, -2, 52, 26, 4, body) + R(-21, 2, 22, 9, 1.5, dark, 1) + P('M-18 5h12M-18 8h8', '', 1, '', '#7FD3E6') + C(7, 6.5, 1.5, G) + C(13, 6.5, 1.5, '#F2B01E') + C(19, 6.5, 1.5, '#E5322D') +
+        [0, 1, 2].map(r => [0, 1, 2].map(c => R(-19 + c * 8, 13 + r * 3.2, 6, 2.3, 0.6, face, 0.7)).join('')).join('') + R(7, 14, 14, 7, 1.5, '#1F8FA8', 1) + P('M10 17.5h8', '', 1, '', '#fff');
+    case 'pabx': {
+      let s = R(-23, -24, 46, 48, 3.5, body) + R(-23, -24, 46, 9, 3.5, '#6D4AC4') + P('M-18 -18.5q3-4 6 0t-1 4', '', 1.6, '', '#fff') + C(8, -19.5, 1.5, G) + C(13, -19.5, 1.5, '#F2B01E') + C(18, -19.5, 1.5, '#fff');
+      for (let j = 0; j < 3; j++) { const y = -11 + j * 11.5; s += R(-19, y, 38, 9, 1.5, face, 1); for (let i = 0; i < 6; i++) s += R(-16.5 + i * 5.3, y + 2.2, 3.6, 4.6, 0.7, dark, 0.7); s += C(16, y + 4.5, 1.3, j === 1 ? '#F2B01E' : G); }
+      return s;
+    }
+    case 'modem':
+      return P('M-24 -14q4-8 8 0t8 0t8 0t8 0t8 0', '', 2.4, '', '#E07B00') + P('M-24 -4v4', '', 1.8) +
+        R(-25, 0, 50, 21, 4, body) + R(-25, 15, 50, 6, 3, shade, 0) +
+        [0, 1, 2, 3, 4].map(i => C(-17 + i * 6.5, 7, 1.7, i === 3 ? '#F2B01E' : G)).join('') + R(12, 3.5, 9, 7, 1.2, dark, 0.8) + P('M-22 21v3M22 21v3', '', 2) + P('M-25 -3L-25 0M25 -3L25 0', '', 1.2);
+    case 'controladora': {
+      let s = R(-25, 4, 50, 19, 3, body) + `<rect x="-25" y="4" width="4.5" height="19" rx="2" fill="${B}" ${sw(1.2)}/>`;
+      for (let i = 0; i < 6; i++) s += R(-14 + i * 6, 8, 4.4, 6, 0.8, dark, 0.8);
+      s += C(18, 18, 1.4, G) + C(12, 18, 1.4, '#F2B01E') + P('M-14 19h18', '', 1, '', ink);
+      return s + `<g fill="none" stroke="${B}" stroke-width="2.6" stroke-linecap="round"><path d="M-16 -5a22 22 0 0 1 32 0"/><path d="M-10 -11a13 13 0 0 1 20 0"/></g>` + C(0, -1.5, 2.6, B) + P('M0 -17v-6M-3.5 -20h7', '', 1.8, '', '#5B7C99');
+    }
+    case 'plc': {
+      let s = R(-27, 18, 54, 5, 1, '#9AA7B2', 1.2);
+      const mod = (x, w, fill, leds) => { let t = R(x, -22, w, 38, 2, fill) + R(x + 1.5, -19.5, w - 3, 9, 1, dark, 0.8); leds.forEach((c, i) => { t += C(x + 3.5 + (i % 2) * 5, -6 + Math.floor(i / 2) * 4.2, 1.2, c); }); t += P(`M${x + 2} 6h${w - 4}M${x + 2} 10h${w - 4}`, '', 1); return t; };
+      s += mod(-26, 12, '#3B8E5A', [G, G]) + mod(-13, 17, '#E07B00', [G, '#F2B01E', G, '#E5322D']) + mod(5, 10, body, [G, G, G, G]) + mod(16, 10, body, [G, '#F2B01E', G, G]);
+      s += `<g fill="none" stroke="${ink}" stroke-width="1.2"><circle cx="-7.5" cy="-15" r="2.8"/></g>`;
+      return s;
+    }
     case 'vpn':
       return `<g transform="translate(2 -3) scale(1.75)"><path d="M-10 10h18a8 8 0 0 0 1-16a11 11 0 0 0-21 3a7 7 0 0 0 2 13z" fill="${dk ? '#2B4A6B' : '#DCEBFA'}" stroke="${ink}" stroke-width="0.85" stroke-linejoin="round"/></g>` +
-        P('M-5.5 1v-4a5.5 5.5 0 0 1 11 0v4', '', 2.4) + R(-9, 1, 18, 14, 3, '#F2B01E') + C(0, 7.2, 2.1, dark) + P('M0 7.2v4', '', 1.7, `stroke="${dark}"`);
+        P('M-5.5 1v-4a5.5 5.5 0 0 1 11 0v4', '', 2.4) + R(-9, 1, 18, 14, 3, '#F2B01E') + C(0, 7.2, 2.1, dark) + P('M0 7.2v4', '', 1.7, '', dark);
     case 'roteador':
       return `<circle r="20" fill="#1B75BB" ${sw(1.5)}/>` +
         `<path d="M-12 0H12M-12 0l5-4.5M-12 0l5 4.5M12 0l-5-4.5M12 0l-5 4.5M0 -12V12M0 -12l-4.5 5M0 -12l4.5 5M0 12l-4.5-5M0 12l4.5-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -804,7 +851,7 @@ function iconSVG(type, pal) {
       return `<g transform="rotate(-10 0 -14)">` + P('M2 -9v7h10', '', 2) + R(-20, -24, 34, 14, 3.5, face) + R(-17, -27, 26, 4, 1.5, shade, 1) + C(-19, -17, 6, dark, true) + C(-19, -17, 2.6, dk ? '#7FB4E6' : '#3B7BC0') + C(-21, -19, 1, '#fff') + C(8, -17, 1.8, '#E5322D') + `</g>` +
         R(-25, 5, 50, 17, 3, body) + `<rect x="-25" y="5" width="5" height="17" rx="2" fill="#E5322D" ${sw(1.2)}/>` + P('M-15 10h14M-15 14h14M-15 18h14', '', 1) + R(1, 9.5, 9, 3.5, 1, shade, 1) + C(14, 11.5, 1.6, G) + C(19, 11.5, 1.6, '#E5322D') + C(14, 17.5, 1.6, B) + C(19, 17.5, 1.6, '#F2B01E');
     case 'pc':
-      return R(-25, -21, 36, 26, 2.5, body) + R(-22, -18, 30, 20, 1, '#3F8FE0', 1) + P('M-20 -14l10 -2', '', 1.2, 'stroke="#BFE0FF" opacity=".7"') + P('M-9 5v6M-15 12h12', '', 2) + R(-24, 15, 34, 7, 1.8, face) + P('M-20 18.5h26', '', 1.2, 'stroke-dasharray="1.2 2.4"') +
+      return R(-25, -21, 36, 26, 2.5, body) + R(-22, -18, 30, 20, 1, '#3F8FE0', 1) + P('M-20 -14l10 -2', '', 1.2, 'opacity=".7"', '#BFE0FF') + P('M-9 5v6M-15 12h12', '', 2) + R(-24, 15, 34, 7, 1.8, face) + P('M-20 18.5h26', '', 1.2, 'stroke-dasharray="1.2 2.4"') +
         R(15, -21, 11, 37, 2, body) + P('M18 -14h5M18 -10h5', '', 1) + C(20.5, 8, 1.8, G) + R(17.5, 12, 6, 2, 0.8, shade, 0.8);
     case 'impressora':
       return R(-10, -23, 20, 11, 1, face, 1.2) + P('M-6 -19h12M-6 -15.5h8', '', 1) + R(-24, -12, 48, 21, 3.5, body) + R(10, -8, 10, 6, 1, '#3F8FE0', 1) + C(-19, -6, 1.6, G) +
@@ -812,7 +859,7 @@ function iconSVG(type, pal) {
     case 'acesso': {
       const fp = `<g fill="none" stroke="#2EAF5B" stroke-width="1.7" stroke-linecap="round"><path d="M-19 9a6 6 0 0 1 12 0"/><path d="M-22.5 9a9.5 9.5 0 0 1 19 0"/><path d="M-15.5 9a2.5 2.5 0 0 1 5 0"/><path d="M-13 9v6"/><path d="M-16.5 10v3M-9.5 10v3"/></g>`;
       return R(-26, -23, 26, 44, 5, body) + R(-22, -19, 18, 13, 2, dark, 1) + C(-13, -12.5, 2.4, '#2EAF5B') + R(-24, 1, 22, 17, 3, face, 1) + fp +
-        R(6, -2, 20, 16, 3, '#F2B01E') + P('M10 -2v-5a6 6 0 0 1 12 0v5', '', 2.2) + C(16, 5, 2, dark) + P('M16 5v4', '', 1.6, `stroke="${dark}"`);
+        R(6, -2, 20, 16, 3, '#F2B01E') + P('M10 -2v-5a6 6 0 0 1 12 0v5', '', 2.2) + C(16, 5, 2, dark) + P('M16 5v4', '', 1.6, '', dark);
     }
     default:
       return P('M0 -22L22 -11L0 0L-22 -11z', face) + P('M-22 -11L0 0V24L-22 13z', body) + P('M22 -11L0 0V24L22 13z', shade) +
@@ -1512,9 +1559,9 @@ $('#x-png').addEventListener('click', () => {
 });
 
 /* Folha de engenharia (A4/A3/A2) com moldura, carimbo, revisões e PDF */
-const SHEETS = { A4: [297, 210], A3: [420, 297], A2: [594, 420] };
+const SHEETS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] };
 const todayBR = () => new Date().toLocaleDateString('pt-BR');
-const SHEET_DEF = { size: 'A3', orient: 'auto', company: '', project: '', docNo: '', rev: '0', drawn: '', checked: '', approved: '', date: todayBR(), scale: 'S/E', folha: '1/1', showRevs: true, revs: '0;' + todayBR() + ';Emissão inicial;;' };
+const SHEET_DEF = { size: 'A3', orient: 'auto', logo: '', company: '', project: '', docNo: '', rev: '0', drawn: '', checked: '', approved: '', date: todayBR(), scale: 'S/E', folha: '1/1', showRevs: true, revs: '0;' + todayBR() + ';Emissão inicial;;' };
 state.sheet = Object.assign({}, SHEET_DEF);
 state.preview = false;
 let sheetDims = null;
@@ -1532,7 +1579,7 @@ function buildSheet(m, preview) {
   const revH = sh.showRevs ? 5 * (Math.max(revs.length, 1) + 1) : 0;
   const stackH = 56 + revH, leftW = FW - cw, side = leftW >= 100, legendH = side ? 0 : 20;
   const ax = x0 + 4, ay = y0 + 4, aw = FW - 8, ah = FH - stackH - legendH - 8;
-  const s = Math.max(0.02, Math.min(aw / bb.w, ah / bb.h, 0.35));
+  const s = Math.max(0.02, Math.min(aw / bb.w, ah / bb.h, 0.35 * Math.max(1, FW / 400)));
   const tx = ax + (aw - bb.w * s) / 2 - bb.x * s, ty = ay + (ah - bb.h * s) / 2 - bb.y * s;
   const T = (x, y, txt, fs, o) => {
     o = o || {};
@@ -1599,18 +1646,20 @@ function buildSheet(m, preview) {
   }
 
   /* carimbo */
+  const lw0 = sh.logo ? 38 * k : 0, bx0 = cx0 + lw0, bw = cw - lw0;
+  if (sh.logo) o += `<rect x="${r1(cx0)}" y="${r1(cy0)}" width="${r1(lw0)}" height="34" fill="#fff" stroke="#000" stroke-width="0.35"/><image href="${sh.logo}" x="${r1(cx0 + 2)}" y="${r1(cy0 + 2)}" width="${r1(lw0 - 4)}" height="30" preserveAspectRatio="xMidYMid meet"/>`;
   const cell = (cxx, cyy, w, h, label, value, fs, bold) => {
     let c = `<rect x="${r1(cxx)}" y="${r1(cyy)}" width="${r1(w)}" height="${h}" fill="none" stroke="#000" stroke-width="0.35"/>` + T(cxx + 1.2, cyy + 2.8, label, 1.9, { fill: '#555' });
     if (value) c += T(cxx + 1.5, cyy + h - 2.6, fitText(value, w - 3, fs), fs, { weight: bold ? 700 : 0 });
     return c;
   };
-  o += cell(cx0, cy0, 90 * k, 14, 'EMPRESA', sh.company, 3.8, true) + cell(cx0 + 90 * k, cy0, 90 * k, 14, 'PROJETO', sh.project, 3.8, true);
-  const title = clean(state.title) || 'Topologia de rede', maxc = Math.floor((cw - 3) / (6 * 0.56));
-  o += `<rect x="${r1(cx0)}" y="${cy0 + 14}" width="${r1(cw)}" height="20" fill="none" stroke="#000" stroke-width="0.35"/>` + T(cx0 + 1.2, cy0 + 16.8, 'TÍTULO DO DESENHO', 1.9, { fill: '#555' });
-  if (title.length <= maxc) o += T(cx0 + 2, cy0 + 28, title, 6, { weight: 700 });
+  o += cell(bx0, cy0, bw / 2, 14, 'EMPRESA', sh.company, 3.8, true) + cell(bx0 + bw / 2, cy0, bw / 2, 14, 'PROJETO', sh.project, 3.8, true);
+  const title = clean(state.title) || 'Topologia de rede', maxc = Math.floor((bw - 3) / (6 * 0.56));
+  o += `<rect x="${r1(bx0)}" y="${cy0 + 14}" width="${r1(bw)}" height="20" fill="none" stroke="#000" stroke-width="0.35"/>` + T(bx0 + 1.2, cy0 + 16.8, 'TÍTULO DO DESENHO', 1.9, { fill: '#555' });
+  if (title.length <= maxc) o += T(bx0 + 2, cy0 + 28, title, 6, { weight: 700 });
   else {
     let cutAt = title.lastIndexOf(' ', maxc); if (cutAt < 10) cutAt = maxc;
-    o += T(cx0 + 2, cy0 + 24.5, title.slice(0, cutAt).trim(), 5, { weight: 700 }) + T(cx0 + 2, cy0 + 31, fitText(title.slice(cutAt).trim(), cw - 4, 5), 5, { weight: 700 });
+    o += T(bx0 + 2, cy0 + 24.5, title.slice(0, cutAt).trim(), 5, { weight: 700 }) + T(bx0 + 2, cy0 + 31, fitText(title.slice(cutAt).trim(), bw - 4, 5), 5, { weight: 700 });
   }
   [['DESENHADO', sh.drawn], ['VERIFICADO', sh.checked], ['APROVADO', sh.approved], ['DATA', sh.date]].forEach((c, i) => { o += cell(cx0 + i * 45 * k, cy0 + 34, 45 * k, 11, c[0], c[1], 3.4); });
   let dx = cx0;
@@ -1661,7 +1710,7 @@ async function exportPDF() {
   try {
     const b = buildSheet(scene(), false);
     let ppm = 300 / 25.4;
-    if (b.W * b.H * ppm * ppm > 40e6) ppm = Math.sqrt(40e6 / (b.W * b.H));
+    if (b.W * b.H * ppm * ppm > 60e6) ppm = Math.sqrt(60e6 / (b.W * b.H));
     const pw = Math.round(b.W * ppm), ph = Math.round(b.H * ppm);
     const url = URL.createObjectURL(new Blob([sheetSVG(b, ppm)], { type: 'image/svg+xml;charset=utf-8' }));
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img')); i.src = url; });
@@ -1681,10 +1730,36 @@ const SH_FIELDS = { 'sh-size': 'size', 'sh-orient': 'orient', 'sh-company': 'com
 function syncSheetUI() {
   Object.entries(SH_FIELDS).forEach(([id, key]) => { $('#' + id).value = state.sheet[key]; });
   $('#sh-showrevs').checked = !!state.sheet.showRevs;
+  if (typeof logoUI === 'function') logoUI();
   [$('#btn-sheet'), $('#btn-sheet2')].forEach(b => { b.setAttribute('aria-pressed', String(state.preview)); });
 }
 Object.entries(SH_FIELDS).forEach(([id, key]) => $('#' + id).addEventListener('input', e => { state.sheet[key] = e.target.value; if (state.preview) render(false); else save(); }));
 $('#sh-showrevs').addEventListener('change', e => { state.sheet.showRevs = e.target.checked; if (state.preview) render(false); else save(); });
+function logoUI() {
+  const has = !!state.sheet.logo;
+  $('#sh-logo-prev').hidden = !has; if (has) $('#sh-logo-prev').src = state.sheet.logo;
+  $('#sh-logo-clear').hidden = !has; $('#sh-logo-btn').textContent = has ? 'Trocar logo…' : 'Escolher logo…';
+}
+function loadLogo(file) {
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) { toast('Use PNG, JPG, WebP ou SVG.'); return; }
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    try {
+      const sc = Math.min(1, 700 / Math.max(img.naturalWidth || 700, img.naturalHeight || 300)), w = Math.max(1, Math.round((img.naturalWidth || 700) * sc)), h = Math.max(1, Math.round((img.naturalHeight || 300) * sc));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      state.sheet.logo = c.toDataURL(file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.92);
+      logoUI(); if (state.preview) render(false); else save(); toast('Logo adicionado ao carimbo.');
+    } catch (e) { toast('Não foi possível ler essa imagem.'); }
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Não foi possível ler essa imagem.'); };
+  img.src = url;
+}
+$('#sh-logo-btn').addEventListener('click', () => $('#sh-logo').click());
+$('#sh-logo').addEventListener('change', e => { loadLogo(e.target.files[0]); e.target.value = ''; });
+$('#sh-logo-clear').addEventListener('click', () => { state.sheet.logo = ''; logoUI(); if (state.preview) render(false); else save(); });
 function setPreview(on) { state.preview = on; syncSheetUI(); render(true); }
 [$('#btn-sheet'), $('#btn-sheet2')].forEach(b => b.addEventListener('click', () => setPreview(!state.preview)));
 [$('#x-pdf'), $('#x-pdf2')].forEach(b => b.addEventListener('click', exportPDF));
@@ -1777,7 +1852,7 @@ const SYS_GEN = 'Você ajuda a documentar topologias de rede. Converta a descri�
   'Responda SOMENTE com um objeto JSON, sem texto extra e sem markdown, neste formato: {"conexoes":[{"origem":"","portaOrigem":"","cabo":"","destino":"","portaDestino":"","nomeLink":"","vlan":""}],"equipamentos":[{"nome":"","tipo":"","zona":"","descricao":""}]}. ' +
   'Regras: use nomes curtos e consistentes (o mesmo equipamento sempre com o mesmo nome; reaproveite os nomes das conexões já existentes); um cabo físico por item; ' +
   'se a porta não foi informada deixe "" e não invente; nomeLink é o nome do link ou do LACP/port-channel quando informado (ex.: "LACP_WAN-FW01", "LINK_WAN_MUNDIVOX", "HA"); vlan é só o número; o cabo deve ser o tipo informado (ex.: "UTP Cat6", "Fibra OM4 (MM)", "Fibra OS2 (SM)", "DAC 10G", "Console"); se não foi informado deixe "". ' +
-  'Em equipamentos, tipo é um destes: nuvem, vpn, firewall, roteador, switch, servidor, storage, ap, camera, pc, impressora, acesso, outro; zona é o site, CPD ou sala quando informado (ex.: "CPD A"); descricao é o modelo ou o papel (ex.: "FortiGate 100F (Primary)"). Liste em equipamentos só os que você identificou e deixe "" no que não souber. ' +
+  'Em equipamentos, tipo é um destes: nuvem, vpn, firewall, roteador, switch, hub, modem, servidor, storage, ap, controladora, camera, pc, voip, pabx, plc, impressora, acesso, outro; zona é o site, CPD ou sala quando informado (ex.: "CPD A"); descricao é o modelo ou o papel (ex.: "FortiGate 100F (Primary)"). Liste em equipamentos só os que você identificou e deixe "" no que não souber. ' +
   'Quando houver imagem: leia o diagrama e as tabelas de portas; as tabelas têm prioridade para portas e VLANs; um link LACP de 2 cabos vira 2 itens com o mesmo nomeLink; links de operadoras vão de uma nuvem ao equipamento ligado; não invente o que não está visível.';
 const SYS_REV = 'Você é um engenheiro de redes revisando um mapa de conexões físicas (origem;porta;cabo;destino;porta). Responda em português, direto, em lista curta: ' +
   'inconsistências, portas duplicadas, nomes parecidos que podem ser o mesmo equipamento, pontos únicos de falha, falta de redundância, tipos de cabo incomuns para o trecho e camadas faltando. Não repita o que está correto.';
