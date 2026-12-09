@@ -1,6 +1,6 @@
 # Gerador de Topologia
 
-Ferramenta de página única (um só `index.html`, sem dependências) para montar um diagrama de topologia de rede a partir de uma tabela de de-para de cabos.
+Ferramenta de página única (um só `index.html`, sem dependências) para montar um diagrama de topologia de rede a partir de uma tabela de de-para de cabos. A interface segue o redesign **TopoStudio Pro**: menu lateral por módulos, visão geral com modelos, validação da topologia, desfazer/refazer, paleta de comandos (Ctrl+K) e temas escuro, claro e do sistema.
 
 ## Como usar
 
