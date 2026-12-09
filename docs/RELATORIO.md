@@ -34,3 +34,9 @@ Não testado: importação de `.xlsx` (depende de CDN), chamadas reais de IA, PD
 - Histórico local de revisões (desfazer funciona só na sessão), Ctrl+D, Delete, Space+arrastar, Web Workers.
 - Desempenho acima de ~500 equipamentos: o cálculo de layout é o gargalo (já era assim antes).
 - A zona “Zonas e camadas” como página própria não foi criada (zona e camada ficam em Equipamentos).
+
+
+## Etapa 2 (atualização)
+
+Implementado e testado (Playwright, sem erros de console): busca, ordenação, seleção em lote, duplicar/excluir, destaque por foco, seleção de equipamento com vizinhos, minimapa, snap, cards. Tela cheia depende de permissão do navegador (não testada em headless).
+Pendente: painel de propriedades lateral, alinhamento múltiplo, multi-seleção no canvas, redimensionar colunas, menu de contexto, toggles de rótulos (IP/VLAN/zonas), importadores Cisco, exportação Draw.io/Excel nativo, histórico de revisões, Web Workers.

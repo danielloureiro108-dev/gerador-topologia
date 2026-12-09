@@ -1,5 +1,11 @@
 # Changelog
 
+## Etapa 2 — tabela e canvas
+
+- Conexões: busca global, ordenação por coluna, seleção múltipla com duplicar/excluir em lote, colar várias linhas do Excel (Ctrl+V), foco na linha destaca os equipamentos no diagrama.
+- Canvas: clique seleciona equipamento e destaca vizinhos (resto esmaecido, Esc/clique no fundo limpa), minimapa navegável, snap à grade (20 px), tela cheia. Arrastar só grava após mover 4 px.
+- Equipamentos: modo Tabela ou Cards (preferência salva).
+
 ## [Redesign TopoStudio Pro] — branch `redesign-topostudio`
 
 ### Adicionado

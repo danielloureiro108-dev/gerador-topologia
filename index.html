@@ -268,6 +268,23 @@ tr.flash td{background:color-mix(in srgb,var(--primary) 16%,transparent)}
 .lg{display:inline-flex;align-items:center;gap:6px}
 .lg i{display:inline-block;width:26px;border-top:3px solid var(--c)}
 
+/* ---------- Etapa 2: tabela, canvas, cards ---------- */
+.rowtools{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+.rowtools input[type=search]{flex:1 1 180px;min-width:140px}
+th[data-sort]{cursor:pointer;user-select:none}
+th[data-sort]:hover{color:var(--text)}
+th[aria-sort="ascending"]::after{content:" ▲";font-size:9px}
+th[aria-sort="descending"]::after{content:" ▼";font-size:9px}
+th input[type=checkbox],td input.rsel{margin:0 0 0 8px}
+.node.dim{opacity:.28}
+.node.rel{filter:drop-shadow(0 0 5px var(--teal))}
+.mini{position:absolute;right:var(--sp-3);bottom:var(--sp-3);width:170px;height:116px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-field);color:var(--text-2);cursor:crosshair;touch-action:none}
+.mini #mini-vp{fill:color-mix(in srgb,var(--primary) 14%,transparent);stroke:var(--primary-fg)}
+.stage:fullscreen{background:var(--surface);border-radius:0;border:0}
+#devlist.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--sp-3)}
+#devlist.cards .dev{border:1px solid var(--border);border-radius:var(--r-card);padding:var(--sp-3);background:var(--surface-2);align-content:flex-start}
+#devlist.cards .dev .dn{flex:1 1 100%;font-size:14px}
+#devlist.cards .dev select,#devlist.cards .dev .dd{flex:1 1 100%}
 /* ---------- Paleta de comandos ---------- */
 #pal{max-width:min(560px,92vw);margin-top:12vh}
 #pal input{width:100%;border:0;border-bottom:1px solid var(--border);border-radius:0;height:48px;font-size:15px;background:transparent}
@@ -384,11 +401,12 @@ kbd{font:500 12px var(--f-mono);background:var(--surface-2);border:1px solid var
             <button class="btn" id="btn-clear" type="button">Limpar tudo</button>
           </div>
         </div>
+        <div class="rowtools"><input type="search" id="row-q" placeholder="Buscar nas conexões…" aria-label="Buscar nas conexões"><span class="muted" id="row-info"></span><button class="btn" id="row-dup" type="button" disabled>Duplicar</button><button class="btn danger" id="row-del" type="button" disabled>Excluir</button></div>
         <div class="notice" id="sample-note" hidden>Dados de exemplo. Edite as linhas ou use “Limpar tudo” para começar do zero.</div>
         <div class="tablewrap">
           <table>
-            <colgroup><col style="width:17%"><col style="width:10%"><col style="width:15%"><col style="width:17%"><col style="width:10%"><col style="width:19%"><col style="width:8%"><col style="width:4%"></colgroup>
-            <thead><tr><th>Equip. origem</th><th>Porta</th><th>Tipo de cabo</th><th>Equip. destino</th><th>Porta</th><th>Nome do link</th><th>VLAN</th><th></th></tr></thead>
+            <colgroup><col style="width:4%"><col style="width:15%"><col style="width:9%"><col style="width:14%"><col style="width:15%"><col style="width:9%"><col style="width:17%"><col style="width:8%"><col style="width:4%"></colgroup>
+            <thead><tr><th><input type="checkbox" id="row-all" aria-label="Selecionar todas as linhas"></th><th data-sort="src" tabindex="0">Equip. origem</th><th data-sort="sp" tabindex="0">Porta</th><th data-sort="cable" tabindex="0">Tipo de cabo</th><th data-sort="dst" tabindex="0">Equip. destino</th><th data-sort="dp" tabindex="0">Porta</th><th data-sort="name" tabindex="0">Nome do link</th><th data-sort="vlan" tabindex="0">VLAN</th><th></th></tr></thead>
             <tbody id="tbody"></tbody>
           </table>
         </div>
@@ -404,6 +422,7 @@ kbd{font:500 12px var(--f-mono);background:var(--surface-2);border:1px solid var
           <input id="dev-q" type="search" placeholder="Buscar equipamento…" aria-label="Buscar equipamento" style="flex:1;min-width:160px">
           <select id="dev-ft" aria-label="Filtrar por tipo"><option value="">Todos os tipos</option></select>
           <select id="dev-fz" aria-label="Filtrar por zona"><option value="">Todas as zonas</option></select>
+          <div class="seg" role="group" aria-label="Modo de exibição"><button type="button" data-dv="list" aria-pressed="true">Tabela</button><button type="button" data-dv="cards" aria-pressed="false">Cards</button></div>
         </div>
         <div id="devlist"></div>
       </div>
@@ -564,10 +583,13 @@ kbd{font:500 12px var(--f-mono);background:var(--surface-2);border:1px solid var
         <label class="chk"><input type="checkbox" id="chk-cable" checked> Cabo no link</label>
         <label class="chk"><input type="checkbox" id="chk-tables" checked> Tabelas de portas</label>
         <label class="chk"><input type="checkbox" id="chk-rot" checked> Texto na linha</label>
+        <label class="chk"><input type="checkbox" id="chk-snap"> Snap à grade</label>
+        <label class="chk"><input type="checkbox" id="chk-mini" checked> Minimapa</label>
         <span class="grow" id="count"></span>
         <button class="btn icon" id="z-out" type="button" aria-label="Diminuir zoom">−</button>
         <button class="btn icon" id="z-in" type="button" aria-label="Aumentar zoom">+</button>
         <button class="btn" id="z-fit" type="button">Ajustar</button>
+        <button class="btn" id="z-full" type="button">Tela cheia</button>
         <button class="btn" id="x-png" type="button">PNG</button>
         <button class="btn" id="x-svg" type="button">SVG</button>
         <button class="btn" id="x-copy" type="button">Copiar SVG</button>
@@ -578,13 +600,14 @@ kbd{font:500 12px var(--f-mono);background:var(--surface-2);border:1px solid var
         <svg id="svg" role="img" aria-label="Diagrama de topologia" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="empty" id="empty" hidden><div><b>Nenhuma conexão completa ainda.</b><br>Preencha origem, porta, cabo, destino e porta na primeira linha para ver o diagrama.</div></div>
         <div class="legend" id="legend" hidden></div>
+        <svg class="mini" id="mini" aria-label="Minimapa da topologia" hidden></svg>
       </div>
     </section>
     </main>
     <footer class="statusbar" role="contentinfo">
       <span id="st-dev">0 equipamentos</span><span id="st-lnk">0 conexões</span><span id="st-zone">0 zonas</span>
       <button type="button" id="st-val" title="Abrir a validação"><i data-ic="shield" class="sm"></i><span id="st-valtxt">Validações pendentes: 0</span></button>
-      <span class="sp" id="st-proj"></span>
+      <span id="st-sel"></span><span class="sp" id="st-proj"></span>
     </footer>
   </div>
 </div>
@@ -1461,7 +1484,7 @@ function fullSVG(m) {
   };
 }
 
-function applyView() { svg.setAttribute('viewBox', `${r1(view.x)} ${r1(view.y)} ${r1(view.w)} ${r1(view.h)}`); }
+function applyView() { svg.setAttribute('viewBox', `${r1(view.x)} ${r1(view.y)} ${r1(view.w)} ${r1(view.h)}`); if (typeof drawMiniVP === 'function') drawMiniVP(); }
 function draw() {
   current = scene();
   if (state.preview) { drawPreview(); return; }
@@ -1496,7 +1519,7 @@ svg.addEventListener('pointerdown', e => {
   const p = toSvg(e);
   if (g && !state.preview && current.nodes.has(g.dataset.k)) {
     const n = current.nodes.get(g.dataset.k);
-    drag = { t: 'node', k: g.dataset.k, dx: n.x - p.x, dy: n.y - p.y };
+    drag = { t: 'node', k: g.dataset.k, dx: n.x - p.x, dy: n.y - p.y, cx: e.clientX, cy: e.clientY };
   } else {
     drag = { t: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, s: p.s };
     canvas.classList.add('panning');
@@ -1507,17 +1530,21 @@ svg.addEventListener('pointerdown', e => {
 svg.addEventListener('pointermove', e => {
   if (!drag) return;
   if (drag.t === 'node') {
+    if (!drag.moved && Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) < 4) return;
+    drag.moved = true;
     const p = toSvg(e);
     const mt = state.meta[drag.k] || (state.meta[drag.k] = {});
     mt.x = r1(p.x + drag.dx); mt.y = r1(p.y + drag.dy);
+    if (snapOn) { mt.x = Math.round(mt.x / 20) * 20; mt.y = Math.round(mt.y / 20) * 20; }
     draw();
   } else {
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 3) drag.moved = true;
     view.x = drag.vx - (e.clientX - drag.sx) * drag.s;
     view.y = drag.vy - (e.clientY - drag.sy) * drag.s;
     applyView();
   }
 });
-const endDrag = () => { if (drag && drag.t === 'node') save(); drag = null; canvas.classList.remove('panning'); };
+const endDrag = () => { if (drag) { if (drag.t === 'node') { if (drag.moved) save(); else selectNode(drag.k); } else if (!drag.moved) selectNode(''); } drag = null; canvas.classList.remove('panning'); };
 svg.addEventListener('pointerup', endDrag);
 svg.addEventListener('pointercancel', endDrag);
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(toSvg(e), Math.exp(e.deltaY * 0.0015)); }, { passive: false });
@@ -1555,9 +1582,9 @@ function download(blob, name) {
 
 function rowHTML(r) {
   const f = (k, ph, extra) => `<td><input data-f="${k}" value="${esc(r[k])}" placeholder="${ph}" autocomplete="off" spellcheck="false"${extra || ''}></td>`;
-  return `<tr data-id="${r.id}">${f('src', 'CORE-SW01', ' list="dl-dev" aria-label="Equipamento origem"')}${f('sp', 'Te1/1/1', ' class="mono" aria-label="Porta origem"')}${f('cable', 'Fibra OM4 (MM)', ' list="dl-cable" aria-label="Tipo de cabo"')}${f('dst', 'FW-01', ' list="dl-dev" aria-label="Equipamento destino"')}${f('dp', 'port1', ' class="mono" aria-label="Porta destino"')}${f('name', 'LACP_WAN-FW01', ' aria-label="Nome do link"')}${f('vlan', '500', ' class="mono" aria-label="VLAN"')}<td><button class="x" type="button" data-del aria-label="Remover linha">×</button></td></tr>`;
+  return `<tr data-id="${r.id}"><td><input type="checkbox" class="rsel" aria-label="Selecionar linha"></td>${f('src', 'CORE-SW01', ' list="dl-dev" aria-label="Equipamento origem"')}${f('sp', 'Te1/1/1', ' class="mono" aria-label="Porta origem"')}${f('cable', 'Fibra OM4 (MM)', ' list="dl-cable" aria-label="Tipo de cabo"')}${f('dst', 'FW-01', ' list="dl-dev" aria-label="Equipamento destino"')}${f('dp', 'port1', ' class="mono" aria-label="Porta destino"')}${f('name', 'LACP_WAN-FW01', ' aria-label="Nome do link"')}${f('vlan', '500', ' class="mono" aria-label="VLAN"')}<td><button class="x" type="button" data-del aria-label="Remover linha">×</button></td></tr>`;
 }
-function renderTable() { tbody.innerHTML = state.rows.map(rowHTML).join(''); }
+function renderTable() { tbody.innerHTML = state.rows.map(rowHTML).join(''); if (typeof applyRowFilter === 'function') applyRowFilter(); }
 function addRow() {
   const last = state.rows[state.rows.length - 1];
   const pre = last && clean(last.src) && clean(last.dst) ? [last.src, '', last.cable] : [];
@@ -2624,7 +2651,17 @@ $$('[data-go]').forEach(b => b.addEventListener('click', () => showTab(b.dataset
 
 /* ---------- Destaque no diagrama e localização ---------- */
 let hl = new Set();
-function applyHL() { $$('.node', svg).forEach(g => g.classList.toggle('hl', hl.has(g.dataset.k))); }
+function applyHL() {
+  if (selKey && !current.nodes.has(selKey)) selKey = '';
+  const nb = selKey ? neighbors(selKey) : null;
+  $$('.node', svg).forEach(g => {
+    const k = g.dataset.k, isSel = k === selKey, isRel = !!nb && nb.has(k);
+    g.classList.toggle('hl', hl.has(k) || isSel); g.classList.toggle('rel', isRel); g.classList.toggle('dim', !!selKey && !isSel && !isRel);
+  });
+  const n = selKey && current.nodes.get(selKey);
+  $('#st-sel').textContent = n ? `Selecionado: ${n.name} (${nb.size} ${nb.size === 1 ? 'vizinho' : 'vizinhos'})` : '';
+  if (typeof drawMini === 'function') drawMini();
+}
 function locateNode(k) {
   hl = new Set([k]); draw();
   const n = current.nodes.get(k);
@@ -2824,7 +2861,7 @@ palEl.addEventListener('click', e => { if (e.target === palEl) palEl.close(); })
 $('#btn-palette').addEventListener('click', () => openPalette('all'));
 
 /* ---------- Atalhos ---------- */
-const SHORTCUTS = [['Ctrl + S', 'Salvar agora neste navegador (o salvamento automático já ocorre)'], ['Ctrl + Z', 'Desfazer'], ['Ctrl + Shift + Z', 'Refazer'], ['Ctrl + K', 'Abrir o menu de comandos'], ['Ctrl + F', 'Localizar equipamento no diagrama'], ['F', 'Ajustar a topologia à tela'], ['Esc', 'Limpar destaque e fechar menus'], ['Enter (na tabela)', 'Descer para a próxima linha'], ['Clique duplo no equipamento', 'Abrir detalhes do equipamento'], ['Arrastar fundo / roda do mouse', 'Mover e ampliar o diagrama']];
+const SHORTCUTS = [['Ctrl + S', 'Salvar agora neste navegador (o salvamento automático já ocorre)'], ['Ctrl + Z', 'Desfazer'], ['Ctrl + Shift + Z', 'Refazer'], ['Ctrl + K', 'Abrir o menu de comandos'], ['Ctrl + F', 'Localizar equipamento no diagrama'], ['F', 'Ajustar a topologia à tela'], ['Esc', 'Limpar destaque e fechar menus'], ['Enter (na tabela)', 'Descer para a próxima linha'], ['Clique no equipamento', 'Selecionar e destacar vizinhos (clique no fundo limpa)'], ['Clique duplo no equipamento', 'Abrir detalhes do equipamento'], ['Ctrl + V na tabela', 'Colar várias linhas copiadas do Excel'], ['Arrastar fundo / roda do mouse', 'Mover e ampliar o diagrama']];
 $('#keys').innerHTML = SHORTCUTS.map(([k, d]) => `<div>${k.split(' + ').map(x => `<kbd>${esc(x)}</kbd>`).join(' + ')}</div><div class="muted">${esc(d)}</div>`).join('');
 const typing = t => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 document.addEventListener('keydown', e => {
@@ -2832,7 +2869,7 @@ document.addEventListener('keydown', e => {
   if (mod && k === 's') { e.preventDefault(); flushSave().then(() => toast(state.sample ? 'O exemplo não é salvo. Crie um projeto para salvar.' : 'Projeto salvo neste navegador.')); return; }
   if (mod && k === 'k') { e.preventDefault(); openPalette('all'); return; }
   if (mod && k === 'f' && !typing(e.target)) { e.preventDefault(); openPalette('dev'); return; }
-  if (e.key === 'Escape') { closeMenus(); if (hl.size) { hl = new Set(); draw(); } return; }
+  if (e.key === 'Escape') { closeMenus(); if (hl.size || selKey) { hl = new Set(); selKey = ''; draw(); } return; }
   if (typing(e.target) || document.querySelector('dialog[open]')) return;
   if (mod && k === 'z') { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); return; }
   if (mod && k === 'y') { e.preventDefault(); histGo(1); return; }
@@ -2877,6 +2914,119 @@ $$('.viewtoggle button').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.view === 'canvas') requestAnimationFrame(fitView);
 }));
 if (window.matchMedia('(max-width:1099px)').matches) setNav(false);
+
+
+/* =====================================================================
+   Etapa 2: tabela de conexões, seleção no canvas, minimapa, snap, tela cheia
+   ===================================================================== */
+const pref = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ok */ } };
+let selKey = '';
+function neighbors(k) { const s = new Set(); current.links.forEach(l => { if (l.a === k) s.add(l.b); else if (l.b === k) s.add(l.a); }); return s; }
+function selectNode(k) { selKey = k && k !== selKey ? k : ''; applyHL(); }
+
+/* Snap, minimapa e tela cheia */
+let snapOn = pref('topostudio:snap', '0') === '1', miniOn = pref('topostudio:mini', '1') !== '0', miniBB = null;
+$('#chk-snap').checked = snapOn; $('#chk-mini').checked = miniOn;
+$('#chk-snap').addEventListener('change', e => { snapOn = e.target.checked; setPref('topostudio:snap', snapOn ? '1' : '0'); });
+$('#chk-mini').addEventListener('change', e => { miniOn = e.target.checked; setPref('topostudio:mini', miniOn ? '1' : '0'); drawMini(); });
+const mini = $('#mini');
+function drawMini() {
+  if (!miniOn || state.preview || !current || !current.nodes.size) { mini.setAttribute('hidden', ''); return; }
+  mini.removeAttribute('hidden');
+  const bb = nodeBox(current), pad = Math.max(bb.w, bb.h) * 0.05;
+  miniBB = { x: bb.x - pad, y: bb.y - pad, w: bb.w + 2 * pad, h: bb.h + 2 * pad };
+  mini.setAttribute('viewBox', `${r1(miniBB.x)} ${r1(miniBB.y)} ${r1(miniBB.w)} ${r1(miniBB.h)}`);
+  const r = Math.max(bb.w, bb.h) / 60;
+  mini.innerHTML = [...current.nodes.values()].map(n => `<circle cx="${r1(n.x)}" cy="${r1(n.y)}" r="${r1(r)}" fill="currentColor" opacity="${selKey && n.k !== selKey ? .5 : 1}"/>`).join('') + '<rect id="mini-vp" stroke-width="' + r1(Math.max(bb.w, bb.h) / 160) + '"/>';
+  drawMiniVP();
+}
+function drawMiniVP() {
+  const vp = $('#mini-vp'); if (!vp || mini.hasAttribute('hidden')) return;
+  vp.setAttribute('x', r1(view.x)); vp.setAttribute('y', r1(view.y)); vp.setAttribute('width', r1(view.w)); vp.setAttribute('height', r1(view.h));
+}
+function miniMove(e) {
+  if (!miniBB) return;
+  const r = mini.getBoundingClientRect(), k = Math.min(r.width / miniBB.w, r.height / miniBB.h) || 1;
+  const ox = (r.width - miniBB.w * k) / 2, oy = (r.height - miniBB.h * k) / 2;
+  view.x = miniBB.x + (e.clientX - r.left - ox) / k - view.w / 2; view.y = miniBB.y + (e.clientY - r.top - oy) / k - view.h / 2; applyView();
+}
+let miniDrag = false;
+mini.addEventListener('pointerdown', e => { miniDrag = true; mini.setPointerCapture(e.pointerId); miniMove(e); e.preventDefault(); });
+mini.addEventListener('pointermove', e => { if (miniDrag) miniMove(e); });
+mini.addEventListener('pointerup', () => { miniDrag = false; });
+$('#z-full').addEventListener('click', () => {
+  const st = $('.stage');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (st.requestFullscreen) st.requestFullscreen().catch(() => toast('Tela cheia indisponível neste contexto.'));
+  else toast('Tela cheia indisponível neste navegador.');
+});
+document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => requestAnimationFrame(fitView)));
+
+/* Conexões: busca, ordenação, seleção múltipla, duplicar, excluir, colar do Excel */
+const RCOLS = ['src', 'sp', 'cable', 'dst', 'dp', 'name', 'vlan'];
+function applyRowFilter() {
+  const q = strip(($('#row-q').value || '').toLowerCase().trim()); let shown = 0;
+  [...tbody.children].forEach((tr, i) => {
+    const r = state.rows[i], hit = !q || (r && strip(RCOLS.map(c => r[c] || '').join(' ').toLowerCase()).includes(q));
+    tr.hidden = !hit; if (hit) shown++;
+  });
+  $('#row-info').textContent = q ? `${shown} de ${state.rows.length} linhas` : `${state.rows.length} ${state.rows.length === 1 ? 'linha' : 'linhas'}`;
+  updSel();
+}
+function selIds() { return [...tbody.querySelectorAll('.rsel:checked')].map(c => c.closest('tr').dataset.id); }
+function updSel() {
+  const n = selIds().length;
+  $('#row-dup').disabled = !n; $('#row-del').disabled = !n;
+  $('#row-dup').textContent = n ? `Duplicar (${n})` : 'Duplicar'; $('#row-del').textContent = n ? `Excluir (${n})` : 'Excluir';
+  const all = $('#row-all'), vis = [...tbody.querySelectorAll('tr:not([hidden]) .rsel')];
+  all.checked = vis.length > 0 && vis.every(c => c.checked); all.indeterminate = !all.checked && vis.some(c => c.checked);
+}
+$('#row-q').addEventListener('input', applyRowFilter);
+$('#row-all').addEventListener('change', e => { tbody.querySelectorAll('tr:not([hidden]) .rsel').forEach(c => { c.checked = e.target.checked; }); updSel(); });
+tbody.addEventListener('change', e => { if (e.target.classList.contains('rsel')) updSel(); });
+$('#row-dup').addEventListener('click', () => {
+  const ids = new Set(selIds()); if (!ids.size) return;
+  const out = []; state.rows.forEach(r => { out.push(r); if (ids.has(r.id)) out.push(mkRow(RCOLS.map(c => r[c]))); });
+  state.rows = out; state.sample = false; renderTable(); render(false); toast(`${ids.size} ${ids.size === 1 ? 'linha duplicada' : 'linhas duplicadas'}. Ajuste as portas para não duplicar cabos.`);
+});
+$('#row-del').addEventListener('click', async () => {
+  const ids = new Set(selIds()); if (!ids.size) return;
+  if (!(await askConfirm('Excluir linhas', `${ids.size} ${ids.size === 1 ? 'linha será excluída' : 'linhas serão excluídas'}. Você pode desfazer com Ctrl+Z.`, 'Excluir', true))) return;
+  state.rows = state.rows.filter(r => !ids.has(r.id)); state.sample = false; ensureRow(); renderTable(); render(false);
+});
+let sortF = '', sortD = 1;
+function sortBy(f) {
+  sortD = sortF === f ? -sortD : 1; sortF = f;
+  const col = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+  const blank = r => !clean(r[f]);
+  state.rows = state.rows.map((r, i) => [r, i]).sort((a, b) => (blank(a[0]) - blank(b[0])) || sortD * col.compare(clean(a[0][f]), clean(b[0][f])) || a[1] - b[1]).map(x => x[0]);
+  state.sample = false; renderTable(); render(false);
+  $$('#pane-table th[data-sort]').forEach(th => th.setAttribute('aria-sort', th.dataset.sort === f ? (sortD > 0 ? 'ascending' : 'descending') : 'none'));
+}
+$$('#pane-table th[data-sort]').forEach(th => { th.addEventListener('click', () => sortBy(th.dataset.sort)); th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sortBy(th.dataset.sort); } }); });
+tbody.addEventListener('focusin', e => {
+  const tr = e.target.closest('tr'); if (!tr || !e.target.dataset.f) return;
+  const r = state.rows.find(x => x.id === tr.dataset.id); if (!r) return;
+  hl = new Set([norm(r.src), norm(r.dst)].filter(k => k && k !== '')); applyHL();
+});
+tbody.addEventListener('paste', e => {
+  const inp = e.target.closest('input[data-f]'); if (!inp) return;
+  const t = (e.clipboardData || window.clipboardData).getData('text').replace(/\r/g, '').replace(/\n$/, '');
+  if (!/[\t\n]/.test(t)) return;
+  e.preventDefault();
+  const ci = RCOLS.indexOf(inp.dataset.f); let ri = state.rows.findIndex(r => r.id === inp.closest('tr').dataset.id), n = 0;
+  t.split('\n').forEach((line, li) => {
+    let r = state.rows[ri + li]; if (!r) { r = mkRow([]); state.rows.push(r); }
+    line.split('\t').forEach((v, cj) => { const f = RCOLS[ci + cj]; if (f) r[f] = clean(v); }); n++;
+  });
+  state.sample = false; renderTable(); render(false); toast(`${n} ${n === 1 ? 'linha colada' : 'linhas coladas'} da área de transferência.`);
+});
+
+/* Equipamentos: tabela ou cards */
+function setDevView(v) { $('#devlist').classList.toggle('cards', v === 'cards'); $$('[data-dv]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dv === v))); setPref('topostudio:devview', v); }
+$$('[data-dv]').forEach(b => b.addEventListener('click', () => setDevView(b.dataset.dv)));
+setDevView(pref('topostudio:devview', 'list'));
 
 /* Início */
 applyTheme(); hydrateIcons(); renderTemplates();
